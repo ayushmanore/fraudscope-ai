@@ -1,0 +1,51 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Admin Alerts | AML Shield India{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="muted">Staff access required.</p>
+  <h1>Review yellow transactions and update their investigation status.</h1>
+</section>
+
+<section class="panel">
+  <form class="search" method="get">
+    <select name="status">
+      <option value="all" {% if selected_status == "all" %}selected{% endif %}>All flagged</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="button" type="submit">Filter</button>
+  </form>
+  <table>
+    <thead>
+      <tr><th>Transaction</th><th>Source</th><th>Target</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for tx in transactions %}
+        <tr>
+          <td>{{ tx.transaction_id }}<br><span class="muted">{{ tx.timestamp|date:"d M Y H:i" }} · {{ tx.mode }} · {{ tx.category }}</span></td>
+          <td><a href="{% url 'dashboard:account_detail' tx.source_id %}">{{ tx.source.name }}</a><br><span class="muted">{{ tx.source_id }}</span></td>
+          <td><a href="{% url 'dashboard:account_detail' tx.target_id %}">{{ tx.target.name }}</a><br><span class="muted">{{ tx.target_id }}</span></td>
+          <td class="amount">INR {{ tx.amount|floatformat:0 }}</td>
+          <td><span class="pill status-{{ tx.status }}">{{ tx.get_status_display }}</span></td>
+          <td>
+            <form class="row-actions" method="post" action="{% url 'dashboard:update_transaction_status' tx.transaction_id %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <select name="status">
+                {% for value, label in statuses %}
+                  <option value="{{ value }}" {% if tx.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <textarea name="reviewer_note" rows="2" placeholder="Reviewer note">{{ tx.reviewer_note }}</textarea>
+              <button class="button" type="submit">Save</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No flagged transactions in this view.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudScope India — AI-Powered Financial Crime Intelligence</title>
+<meta name="description" content="FraudScope India: Real-time AI fraud detection platform with unsupervised and supervised ensemble learning, SHAP explainability, and network graph analysis for Indian financial transactions.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+{% load static %}
+<link rel="stylesheet" href="{% static 'dashboard/css/fraudscope.css' %}">
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    Fraud<span>Scope</span>&nbsp;<em>India</em>
+  </div>
+  <div style="display:flex;align-items:center;gap:1.5rem">
+    <div class="dataset-switcher">
+      <button class="ds-btn ds-salary active" onclick="switchDataset('salaried',this)">👔 Salaried</button>
+      <button class="ds-btn ds-biz" onclick="switchDataset('business',this)">🏭 Business</button>
+      <button class="ds-btn ds-hawala" onclick="switchDataset('hawala',this)">🕵 Hawala</button>
+    </div>
+    <div class="hdr-right">
+      <div style="display:flex;align-items:center;gap:5px"><div class="live-dot"></div><span style="color:var(--muted)">LIVE</span></div>
+      <div class="alert-badge" id="badge-count">— ALERTS</div>
+      <a class="top-link" href="{% url 'dashboard:alert_queue' %}">Admin Review</a>
+    </div>
+  </div>
+</header>
+<nav>
+  <button class="nav-tab active" onclick="switchTab('overview',event)">Overview</button>
+  <button class="nav-tab" onclick="switchTab('graph',event)">Transaction Graph</button>
+  <button class="nav-tab" onclick="switchTab('transactions',event)">Transactions</button>
+  <button class="nav-tab" onclick="switchTab('compare',event)">Profile Compare</button>
+  <button class="nav-tab" onclick="switchTab('explainability',event)">🔍 Explainability</button>
+  <button class="nav-tab" onclick="switchTab('model-workshop',event)">🔬 Model Workshop</button>
+  <button class="nav-tab" onclick="switchTab('confusion-matrix',event)">📊 Confusion Matrix</button>
+  <button class="nav-tab" onclick="switchTab('simulate',event)">🧪 Simulate Transaction</button>
+</nav>
+<div class="main">
+
+<!-- OVERVIEW -->
+<div class="tab-panel active" id="tab-overview">
+  <div class="profile-banner salary" id="profile-banner">
+    <span style="font-size:1.2rem">👔</span>
+    <div><strong>SALARIED PROFILE</strong> — Regular salary credits ₹25K–₹1.2L/month · UPI daily spends · EMIs · FD deposits. Suspicious patterns: round-trip loans, cash structuring below ₹50K threshold.</div>
+  </div>
+  <div class="kpi-grid" id="kpi-row"></div>
+  <div class="three-col">
+    <div class="panel"><div class="panel-title">Risk Distribution</div><div id="chart-risk"></div></div>
+    <div class="panel"><div class="panel-title">Account Profiles</div><div id="chart-profiles"></div></div>
+    <div class="panel" style="overflow-y:auto;max-height:260px"><div class="panel-title">Top Risk Accounts</div><div id="top-risk"></div></div>
+  </div>
+  <div class="panel"><div class="panel-title">🔴 Live Alert Feed — Suspicious Transactions</div><div id="alerts" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-top:4px"></div></div>
+</div>
+
+<!-- GRAPH -->
+<div class="tab-panel" id="tab-graph">
+  <div class="section-hdr">
+    <div class="section-title">Transaction Network Graph</div>
+    <div style="font-size:.66rem;color:var(--muted)">Click nodes to inspect · Drag · Scroll to zoom</div>
+  </div>
+  <div class="two-col" style="height:520px">
+    <div class="graph-wrap">
+      <div class="scan-line"></div>
+      <div class="graph-toolbar">
+        <button class="btn active" id="gbtn-all" onclick="filterGraph('all')">All</button>
+        <button class="btn" id="gbtn-flagged" onclick="filterGraph('flagged')">Flagged</button>
+        <button class="btn" id="gbtn-fraud" onclick="filterGraph('fraud')">High Risk</button>
+        <button class="btn" onclick="resetZoom()">Reset</button>
+      </div>
+      <svg id="graph-svg" style="width:100%;height:100%"></svg>
+      <div class="legend">
+        <span><span class="ldot" style="background:#ef4444"></span>High Risk</span>
+        <span><span class="ldot" style="background:#f59e0b"></span>Medium</span>
+        <span><span class="ldot" style="background:#22c55e"></span>Low Risk</span>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="panel">
+        <div class="panel-title">Selected Account</div>
+        <div id="acc-detail" style="font-size:.68rem;color:var(--muted)">Click a node to inspect</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Graph Stats</div>
+        <div class="det-row"><span class="det-label">Visible Nodes</span><span id="g-nodes">—</span></div>
+        <div class="det-row"><span class="det-label">Visible Edges</span><span id="g-edges">—</span></div>
+        <div class="det-row"><span class="det-label">Avg Risk</span><span id="g-risk">—</span></div>
+        <div class="det-row"><span class="det-label">Flagged Links</span><span id="g-flagged">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TRANSACTIONS -->
+<div class="tab-panel" id="tab-transactions">
+  <div class="section-hdr">
+    <div class="section-title">Transaction Ledger <span class="inr">(₹ INR)</span></div>
+    <div style="display:flex;gap:6px">
+      <input class="tx-search" id="tx-search" oninput="renderTxTable()" placeholder="Search TX, source, target, note">
+      <button class="btn active" id="tf-all" onclick="filterTx('all')">All</button>
+      <button class="btn" id="tf-flagged" onclick="filterTx('flagged')">Flagged Only</button>
+      <button class="btn" id="tf-salary" onclick="filterTx('SALARY')">Salary</button>
+      <button class="btn" id="tf-b2b" onclick="filterTx('B2B')">B2B</button>
+      <button class="btn" id="tf-susp" onclick="filterTx('SUSPICIOUS')">Suspicious</button>
+    </div>
+  </div>
+  <div class="tx-wrap">
+    <table>
+      <thead><tr>
+        <th>TX ID</th><th>Source</th><th>Target</th>
+        <th onclick="sortTx('amount')" style="cursor:pointer">Amount ↕</th>
+        <th>Mode</th><th>Category</th><th>Note</th><th>Date</th><th>Status</th>
+      </tr></thead>
+      <tbody id="tx-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- COMPARE -->
+<div class="tab-panel" id="tab-compare">
+  <div class="section-hdr"><div class="section-title">Profile Comparison — Three Risk Archetypes</div></div>
+  <div class="profile-compare">
+    <div class="prof-card salary">
+      <div class="prof-head" style="color:var(--safe)">👔 Salaried Employee</div>
+      <div class="prof-stat"><span style="color:var(--muted)">Avg Transaction</span><span>₹28,515</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Tx Range</span><span>₹200 – ₹3.76L</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Dominant Mode</span><span>NEFT / UPI</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Normal Patterns</span><span>Salary, EMI, Utility</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Suspicious</span><span>Round-trips, structuring</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Alert Threshold</span><span>₹50K cash deposit</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Flagged TXs</span><span style="color:var(--safe)">14 / 325 (4.3%)</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Suspicious Volume</span><span style="color:var(--warn)">₹25.8L</span></div>
+    </div>
+    <div class="prof-card biz">
+      <div class="prof-head" style="color:var(--warn)">🏭 Businessman / Trader</div>
+      <div class="prof-stat"><span style="color:var(--muted)">Avg Transaction</span><span>₹28.0L</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Tx Range</span><span>₹24K – ₹2.34Cr</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Dominant Mode</span><span>RTGS / Cheque</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Normal Patterns</span><span>GST, B2B, Payroll</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Suspicious</span><span>Ghost invoices, round-trip</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Alert Threshold</span><span>Consulting fee > ₹50L</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Flagged TXs</span><span style="color:var(--warn)">20 / 212 (9.4%)</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Suspicious Volume</span><span style="color:var(--danger)">₹10.15Cr</span></div>
+    </div>
+    <div class="prof-card hawala">
+      <div class="prof-head" style="color:var(--danger)">🕵 Hawala Operator</div>
+      <div class="prof-stat"><span style="color:var(--muted)">Avg Transaction</span><span>₹31.4L</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Tx Range</span><span>₹14K – ₹97.5L</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Dominant Mode</span><span>Cash Deposit / IMPS</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Normal Patterns</span><span>None — all suspicious</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Suspicious</span><span>Circular, layering, benami</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Alert Threshold</span><span>Round-number amounts</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Flagged TXs</span><span style="color:var(--danger)">71 / 83 (85.5%)</span></div>
+      <div class="prof-stat"><span style="color:var(--muted)">Suspicious Volume</span><span style="color:var(--danger)">₹25.99Cr</span></div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="panel">
+      <div class="panel-title">Transaction Volume Distribution <span class="inr">(₹)</span></div>
+      <div id="vol-chart" style="margin-top:8px"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Key Fraud Indicators by Profile</div>
+      <div style="font-size:.7rem;margin-top:6px">
+        <div style="margin-bottom:12px">
+          <div style="color:var(--safe);margin-bottom:4px;font-weight:700">👔 Salaried — Red Flags</div>
+          <div style="color:var(--muted);line-height:1.9">• Multiple cash deposits just under ₹50,000 (structuring)<br>• Large outward transfer to shell LLP then partial return<br>• Salary diversion chain: employee → shell → shell<br>• Transactions > 5× monthly salary in single day</div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="color:var(--warn);margin-bottom:4px;font-weight:700">🏭 Business — Red Flags</div>
+          <div style="color:var(--muted);line-height:1.9">• RTGS to shell company for "consulting" with no deliverables<br>• Circular B2B payments (revenue inflation)<br>• GST paid on ₹10Cr turnover but bank balance ₹2L<br>• Hawala agent appears in vendor payment chain</div>
+        </div>
+        <div>
+          <div style="color:var(--danger);margin-bottom:4px;font-weight:700">🕵 Hawala — Red Flags</div>
+          <div style="color:var(--muted);line-height:1.9">• Cash aggregation: 5–8 fronts → 1 operator same day<br>• Round-number IMPS/NEFT: ₹50L, ₹1Cr, ₹25L<br>• Benami accounts appear in circular ring<br>• "Loan Return" from benami → front business</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- NEW TABS                                        -->
+<!-- ══════════════════════════════════════════════ -->
+
+<!-- EXPLAINABILITY -->
+<div class="tab-panel" id="tab-explainability">
+  <div class="section-hdr">
+    <div class="section-title">🔍 Explainability — Why Is This Suspicious?</div>
+    <div style="font-size:.66rem;color:var(--muted)">SHAP-style risk factor decomposition per transaction</div>
+  </div>
+  <div class="tx-select-wrap">
+    <label style="font-size:.65rem;color:var(--muted);flex-shrink:0">Select Transaction:</label>
+    <select class="tx-select" id="explain-tx-select" onchange="renderExplainability()"></select>
+    <button class="btn" onclick="populateExplainDropdown()">↻ Refresh</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="feature-panel">
+      <div class="feature-panel-title">📊 Risk Factor Scores</div>
+      <div id="shap-bars"></div>
+      <div class="shap-narrative" id="shap-narrative" style="margin-top:14px">Select a transaction to see explainability analysis.</div>
+    </div>
+    <div class="feature-panel">
+      <div class="feature-panel-title">📈 SHAP-Style Horizontal Bar Chart</div>
+      <div id="shap-d3" style="width:100%;min-height:260px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODEL WORKSHOP -->
+<div class="tab-panel" id="tab-model-workshop">
+  <div class="section-hdr">
+    <div class="section-title">🔬 Model Workshop — Train & Evaluate</div>
+    <div style="font-size:.66rem;color:var(--muted)">Simulated training of fraud detection models on current dataset</div>
+  </div>
+  <div class="feature-panel" style="margin-bottom:1rem">
+    <div class="feature-panel-title">🚀 Select Model to Train</div>
+    <div class="model-btn-row">
+      <button class="model-btn rf" id="mbtn-rf" onclick="trainModel('rf')">🌲 Train Random Forest</button>
+      <button class="model-btn iso" id="mbtn-iso" onclick="trainModel('iso')">🔮 Train Isolation Forest</button>
+      <button class="model-btn ens" id="mbtn-ens" onclick="trainModel('ens')">⚡ Train Ensemble (RF + IF)</button>
+    </div>
+    <div class="train-progress-wrap" id="train-progress-wrap">
+      <div class="train-progress-label">
+        <span id="train-epoch">Training...</span>
+        <span id="train-progress-label-val">0/50</span>
+      </div>
+      <div class="train-progress-bar">
+        <div class="train-progress-fill" id="train-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+  <div id="train-results" style="display:none">
+    <div class="train-metrics-grid">
+      <div class="train-metric">
+        <div class="train-metric-val" id="train-metric-acc">—</div>
+        <div class="train-metric-label">Accuracy</div>
+      </div>
+      <div class="train-metric">
+        <div class="train-metric-val" id="train-metric-prec">—</div>
+        <div class="train-metric-label">Precision</div>
+      </div>
+      <div class="train-metric">
+        <div class="train-metric-val" id="train-metric-rec">—</div>
+        <div class="train-metric-label">Recall</div>
+      </div>
+      <div class="train-metric">
+        <div class="train-metric-val" id="train-metric-f1">—</div>
+        <div class="train-metric-label">F1 Score</div>
+      </div>
+    </div>
+    <div class="feature-panel">
+      <div class="feature-panel-title">📊 Feature Importances</div>
+      <div id="feature-importances"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFUSION MATRIX -->
+<div class="tab-panel" id="tab-confusion-matrix">
+  <div class="section-hdr">
+    <div class="section-title">📊 Confusion Matrix — Model Evaluation</div>
+    <div style="font-size:.66rem;color:var(--muted)">Performance of fraud detection models on test set</div>
+  </div>
+  <div class="cm-model-tabs">
+    <button class="cm-tab active" id="cm-tab-rf" onclick="switchCMTab('rf')">🌲 Random Forest</button>
+    <button class="cm-tab" id="cm-tab-iso" onclick="switchCMTab('iso')">🔮 Isolation Forest</button>
+    <button class="cm-tab" id="cm-tab-ens" onclick="switchCMTab('ens')">⚡ Ensemble</button>
+  </div>
+  <div style="font-size:.7rem;color:var(--muted);margin-bottom:1rem">
+    Currently showing: <span id="cm-model-name" style="color:var(--accent);font-weight:700">Random Forest</span>
+  </div>
+  <div class="cm-outer">
+    <div class="cm-wrap">
+      <div style="font-size:.65rem;color:var(--muted);margin-bottom:6px;text-align:center">← Predicted →</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:.62rem;color:var(--muted);margin-right:4px">← Actual →</div>
+        <div>
+          <div style="display:flex;gap:4px;margin-bottom:4px">
+            <div style="width:90px;font-size:.6rem;color:var(--muted);text-align:center">Predicted Fraud</div>
+            <div style="width:90px;font-size:.6rem;color:var(--muted);text-align:center">Predicted Clean</div>
+          </div>
+          <div style="display:flex;gap:4px;margin-bottom:4px;align-items:center">
+            <div style="font-size:.6rem;color:var(--muted);width:60px;text-align:right;flex-shrink:0">Actual Fraud</div>
+            <div class="cm-cell" id="cm-tp" style="background:#10b981">
+              <div class="cm-cell-val" style="color:#fff">—</div>
+              <div class="cm-cell-label">True Positive</div>
+            </div>
+            <div class="cm-cell" id="cm-fp" style="background:#f59e0b">
+              <div class="cm-cell-val" style="color:#fff">—</div>
+              <div class="cm-cell-label">False Positive</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;align-items:center">
+            <div style="font-size:.6rem;color:var(--muted);width:60px;text-align:right;flex-shrink:0">Actual Clean</div>
+            <div class="cm-cell" id="cm-fn" style="background:#ef4444">
+              <div class="cm-cell-val" style="color:#fff">—</div>
+              <div class="cm-cell-label">False Negative</div>
+            </div>
+            <div class="cm-cell" id="cm-tn" style="background:#1e3a5f">
+              <div class="cm-cell-val" style="color:#94a3b8">—</div>
+              <div class="cm-cell-label">True Negative</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:16px;font-size:.62rem;color:var(--muted);text-align:center">
+        <span style="color:#10b981">■</span> TP &nbsp;
+        <span style="color:#f59e0b">■</span> FP (Type I Error) &nbsp;
+        <span style="color:#ef4444">■</span> FN (Type II Error) &nbsp;
+        <span style="color:#94a3b8">■</span> TN
+      </div>
+    </div>
+    <div class="cm-metrics">
+      <div style="font-family:'Syne',sans-serif;font-size:.75rem;font-weight:700;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:.1em">Performance Metrics</div>
+      <div class="cm-metric-row">
+        <span class="cm-metric-name">Precision</span>
+        <span class="cm-metric-val" id="cm-metric-prec">—</span>
+      </div>
+      <div class="cm-metric-row">
+        <span class="cm-metric-name">Recall (Sensitivity)</span>
+        <span class="cm-metric-val" id="cm-metric-rec">—</span>
+      </div>
+      <div class="cm-metric-row">
+        <span class="cm-metric-name">F1 Score</span>
+        <span class="cm-metric-val" id="cm-metric-f1">—</span>
+      </div>
+      <div class="cm-metric-row">
+        <span class="cm-metric-name">Accuracy</span>
+        <span class="cm-metric-val" id="cm-metric-acc">—</span>
+      </div>
+      <div class="cm-metric-row">
+        <span class="cm-metric-name">AUC-ROC</span>
+        <span class="cm-metric-val" id="cm-metric-auc">—</span>
+      </div>
+      <div style="margin-top:16px;font-size:.65rem;color:var(--muted);line-height:1.8">
+        <div><strong style="color:var(--text)">Precision</strong> = TP / (TP + FP)</div>
+        <div><strong style="color:var(--text)">Recall</strong> = TP / (TP + FN)</div>
+        <div><strong style="color:var(--text)">F1</strong> = 2 × (P × R) / (P + R)</div>
+        <div style="margin-top:6px;color:var(--warn)">⚠ FN (False Negatives) are highest risk in fraud detection — missed fraud cases.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SIMULATE TRANSACTION -->
+<div class="tab-panel" id="tab-simulate">
+  <div class="section-hdr">
+    <div class="section-title">🧪 Transaction Simulator</div>
+    <div style="font-size:.66rem;color:var(--muted)">Fill in transaction details to get an instant fraud verdict, explainability breakdown, and network position</div>
+  </div>
+  <div style="display:grid;grid-template-columns:380px 1fr;gap:1rem;align-items:start">
+
+    <!-- FORM -->
+    <div class="feature-panel">
+      <div class="feature-panel-title">📝 Transaction Details</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+
+        <div>
+          <div style="font-size:.6rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Source Account ID</div>
+          <input class="tx-search" id="sim-source" placeholder="e.g. SAL-001" style="width:100%">
+        </div>
+        <div>
+          <div style="font-size:.6rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Target Account ID</div>
+          <input class="tx-search" id="sim-target" placeholder="e.g. SAL-005" style="width:100%">
+        </div>
+        <div>
+          <div style="font-size:.6rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Amount (₹)</div>
+          <input class="tx-search" id="sim-amount" type="number" placeholder="e.g. 450000" style="width:100%">
+        </div>
+        <div>
+          <div style="font-size:.6rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Payment Mode</div>
+          <select class="tx-select" id="sim-mode" style="width:100%">
+            <option value="UPI">UPI</option>
+            <option value="NEFT">NEFT</option>
+            <option value="RTGS">RTGS</option>
+            <option value="IMPS">IMPS</option>
+            <option value="Cash Deposit">Cash Deposit</option>
+            <option value="Cheque">Cheque</option>
+            <option value="Demand Draft">Demand Draft</option>
+          </select>
+        </div>
+        <div>
+          <div style="font-size:.6rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Category</div>
+          <select class="tx-select" id="sim-category" style="width:100%">
+            <option value="SALARY">Salary</option>
+            <option value="EXPENSE">Expense</option>
+            <option value="P2P">P2P Transfer</option>
+            <option value="B2B">B2B Payment</option>
+            <option value="INVESTMENT">Investment</option>
+            <option value="TAX">Tax Payment</option>
+            <option value="SUSPICIOUS">Suspicious</option>
+            <option value="AGGREGATION">Aggregation</option>
+            <option value="LAYERING">Layering</option>
+            <option value="CIRCULAR_RING">Circular Ring</option>
+          </select>
+        </div>
+        <div>
+          <div style="font-size:.6rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Timestamp</div>
+          <input class="tx-search" id="sim-timestamp" type="datetime-local" style="width:100%;color-scheme:dark">
+        </div>
+        <div>
+          <div style="font-size:.6rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Note / Description</div>
+          <input class="tx-search" id="sim-note" placeholder="e.g. Monthly rent payment" style="width:100%">
+        </div>
+        <button class="btn" style="background:var(--accent);color:var(--bg);border-color:var(--accent);padding:10px;font-size:.72rem;font-weight:700;letter-spacing:.08em;margin-top:4px" onclick="runSimulation()">⚡ ANALYSE TRANSACTION</button>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="sim-results" style="display:none;display:flex;flex-direction:column;gap:1rem">
+
+      <!-- Verdict banner -->
+      <div id="sim-verdict" class="ensemble-verdict verdict-clean" style="font-size:1.2rem">—</div>
+
+      <!-- Scores row -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem">
+        <div class="train-metric">
+          <div class="train-metric-val" id="sim-score-rf" style="color:var(--safe)">—</div>
+          <div class="train-metric-label">RF Fraud Score</div>
+        </div>
+        <div class="train-metric">
+          <div class="train-metric-val" id="sim-score-iso" style="color:#a78bfa">—</div>
+          <div class="train-metric-label">IF Anomaly Score</div>
+        </div>
+        <div class="train-metric">
+          <div class="train-metric-val" id="sim-score-ens" style="color:var(--warn)">—</div>
+          <div class="train-metric-label">Ensemble Score</div>
+        </div>
+        <div class="train-metric">
+          <div class="train-metric-val" id="sim-risk-level">—</div>
+          <div class="train-metric-label">Risk Level</div>
+        </div>
+      </div>
+
+      <!-- Explainability + Network side by side -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="feature-panel">
+          <div class="feature-panel-title">🔍 Risk Factor Breakdown (SHAP-style)</div>
+          <div id="sim-shap-bars"></div>
+          <div class="shap-narrative" id="sim-narrative" style="margin-top:12px"></div>
+        </div>
+        <div class="feature-panel">
+          <div class="feature-panel-title">🔗 Network Position</div>
+          <div style="font-size:.62rem;color:var(--muted);margin-bottom:8px">Showing source, target, and their connected neighbours</div>
+          <div id="sim-network" style="width:100%;height:260px;position:relative">
+            <svg id="sim-graph-svg" style="width:100%;height:100%"></svg>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+            <div class="train-metric" style="padding:8px">
+              <div style="font-size:.6rem;color:var(--muted);margin-bottom:3px">Source Account</div>
+              <div id="sim-src-detail" style="font-size:.65rem;color:var(--text)">—</div>
+            </div>
+            <div class="train-metric" style="padding:8px">
+              <div style="font-size:.6rem;color:var(--muted);margin-bottom:3px">Target Account</div>
+              <div id="sim-tgt-detail" style="font-size:.65rem;color:var(--text)">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</div><!-- /.main -->
+
+<div class="node-tt" id="node-tt"></div>
+
+<!-- ── Data (served dynamically from Django) ──────────────────────────── -->
+<script>
+const INDIA_DATASETS = {{ india_datasets_json|safe }};
+</script>
+<!-- ── Charts ─────────────────────────────────────────────────────────── -->
+<script src="{% static 'dashboard/js/fraudscope-charts.js' %}"></script>
+<!-- ── UI / Core logic ─────────────────────────────────────────────────── -->
+<script src="{% static 'dashboard/js/fraudscope-ui.js' %}"></script>
+<!-- ── AI Feature Panels ───────────────────────────────────────────────── -->
+<script src="{% static 'dashboard/js/fraudscope-features.js' %}"></script>
+</body>
+</html>

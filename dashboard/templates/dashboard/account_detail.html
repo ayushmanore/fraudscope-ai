@@ -1,0 +1,46 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ account.name }} | AML Shield India{% endblock %}
+{% block content %}
+<section class="hero">
+  <p><a class="muted" href="{% url 'dashboard:home' %}">Back to dashboard</a></p>
+  <h1>{{ account.name }}</h1>
+  <p class="muted">{{ account.account_id }} · {{ account.profile }} · {{ account.bank }} · {{ account.city }}</p>
+</section>
+
+<section class="grid stats">
+  <div class="panel stat"><span class="muted">Risk score</span><strong>{{ account.risk_score }}</strong></div>
+  <div class="panel stat"><span class="muted">Balance</span><strong>INR {{ account.balance|floatformat:0 }}</strong></div>
+  <div class="panel stat"><span class="muted">Incoming</span><strong>INR {{ incoming_total|floatformat:0 }}</strong></div>
+  <div class="panel stat"><span class="muted">Flagged tx</span><strong>{{ flagged_count }}</strong></div>
+</section>
+
+<section class="panel" style="margin-top: 18px;">
+  <h2>Transaction Trail</h2>
+  <table>
+    <thead>
+      <tr><th>Time</th><th>Transaction</th><th>Direction</th><th>Counterparty</th><th>Amount</th><th>Status</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+      {% for tx in transactions %}
+        <tr>
+          <td>{{ tx.timestamp|date:"d M Y H:i" }}</td>
+          <td>{{ tx.transaction_id }}<br><span class="muted">{{ tx.mode }} · {{ tx.category }}</span></td>
+          <td>{% if tx.source_id == account.account_id %}Outgoing{% else %}Incoming{% endif %}</td>
+          <td>
+            {% if tx.source_id == account.account_id %}
+              <a href="{% url 'dashboard:account_detail' tx.target_id %}">{{ tx.target.name }}</a>
+            {% else %}
+              <a href="{% url 'dashboard:account_detail' tx.source_id %}">{{ tx.source.name }}</a>
+            {% endif %}
+          </td>
+          <td class="amount">INR {{ tx.amount|floatformat:0 }}</td>
+          <td><span class="pill status-{{ tx.status }}">{{ tx.get_status_display }}</span></td>
+          <td>{{ tx.note }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7">No transactions found for this account.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

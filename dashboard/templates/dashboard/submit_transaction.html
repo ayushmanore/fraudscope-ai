@@ -1,0 +1,813 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Submit Transaction — AML Shield India{% endblock %}
+
+{% block head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ─── Override base font ─── */
+  body { font-family: 'Inter', Arial, sans-serif; }
+
+  /* ─── Page wrapper ─── */
+  .form-page {
+    max-width: 680px;
+    margin: 0 auto;
+    padding-bottom: 80px;
+  }
+
+  /* ─── Header card ─── */
+  .form-header {
+    background: linear-gradient(135deg, #0e2329 0%, #0a1c22 60%, #071719 100%);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--teal);
+    border-radius: 12px;
+    padding: 32px 36px 28px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .form-header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(31,199,182,0.12) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .form-header-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, #1fc7b6, #0fa89a);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 20px rgba(31,199,182,0.35);
+  }
+  .form-header h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #ecf4f1 30%, #1fc7b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+  }
+  .form-header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* ─── Progress bar ─── */
+  .progress-bar-wrap {
+    margin-top: 20px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 999px;
+    height: 4px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 4px;
+    background: linear-gradient(90deg, var(--teal), #0fa89a);
+    border-radius: 999px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* ─── Section cards ─── */
+  .form-section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .form-section:focus-within {
+    border-color: rgba(31,199,182,0.4);
+    box-shadow: 0 0 0 3px rgba(31,199,182,0.06);
+  }
+  .section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  /* ─── Form groups ─── */
+  .form-group {
+    margin-bottom: 20px;
+  }
+  .form-group:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 7px;
+    color: var(--text);
+  }
+  label .required {
+    color: var(--red);
+    margin-left: 3px;
+  }
+  label .hint {
+    font-weight: 400;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="datetime-local"],
+  select,
+  textarea {
+    width: 100%;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 14px;
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.95rem;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(31,199,182,0.12);
+    background: #0f1f24;
+  }
+  input::placeholder, textarea::placeholder { color: #4a6068; }
+  input[type="number"] { -moz-appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2391a5a0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 36px;
+  }
+
+  /* ─── Amount input with currency prefix ─── */
+  .input-with-prefix {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+  }
+  .input-prefix {
+    background: rgba(31,199,182,0.1);
+    border: 1.5px solid var(--line);
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+    padding: 11px 14px;
+    color: var(--teal);
+    font-weight: 700;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    transition: border-color 0.2s;
+  }
+  .input-with-prefix input {
+    border-radius: 0 8px 8px 0;
+    flex: 1;
+  }
+  .input-with-prefix:focus-within .input-prefix {
+    border-color: var(--teal);
+    background: rgba(31,199,182,0.15);
+  }
+
+  /* ─── Two-column grid ─── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ─── Error state ─── */
+  .field-error input,
+  .field-error select,
+  .field-error textarea {
+    border-color: var(--red) !important;
+    box-shadow: 0 0 0 3px rgba(239,95,95,0.12) !important;
+  }
+  .error-msg {
+    color: var(--red);
+    font-size: 0.8rem;
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* ─── Character counter ─── */
+  .char-counter {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 5px;
+    text-align: right;
+  }
+
+  /* ─── Submit button ─── */
+  .submit-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .submit-note {
+    font-size: 0.82rem;
+    color: var(--muted);
+    flex: 1;
+  }
+  .submit-note strong { color: var(--text); }
+  .btn-submit {
+    background: linear-gradient(135deg, #1fc7b6, #0d9e90);
+    border: none;
+    border-radius: 8px;
+    padding: 13px 32px;
+    color: #071012;
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+    box-shadow: 0 4px 20px rgba(31,199,182,0.3);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.01em;
+  }
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(31,199,182,0.45);
+  }
+  .btn-submit:active { transform: translateY(0); }
+  .btn-submit.loading { opacity: 0.7; pointer-events: none; }
+
+  /* ─── Success state ─── */
+  .success-card {
+    background: var(--panel);
+    border: 1px solid rgba(65,201,130,0.3);
+    border-top: 4px solid var(--green);
+    border-radius: 12px;
+    padding: 48px 40px;
+    text-align: center;
+  }
+  .success-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, rgba(65,201,130,0.15), rgba(65,201,130,0.05));
+    border: 2px solid rgba(65,201,130,0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin: 0 auto 24px;
+    animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes pop {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .success-card h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 10px;
+  }
+  .success-card p { color: var(--muted); margin-bottom: 28px; font-size: 0.95rem; }
+  .success-meta {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 20px;
+    text-align: left;
+    font-size: 0.88rem;
+    margin-bottom: 28px;
+  }
+  .success-meta-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .success-meta-row:last-child { border-bottom: none; }
+  .success-meta-row span:first-child { color: var(--muted); }
+  .success-meta-row span:last-child { font-weight: 500; color: var(--text); }
+  .btn-secondary {
+    background: transparent;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 24px;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-secondary:hover { border-color: var(--teal); background: rgba(31,199,182,0.07); }
+
+  /* ─── Tooltip / Info badge ─── */
+  .info-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(242,184,75,0.08);
+    border: 1px solid rgba(242,184,75,0.2);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 0.8rem;
+    color: var(--yellow);
+    margin-bottom: 20px;
+  }
+
+  /* ─── Radio/pill selector ─── */
+  .pill-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pill-option { display: none; }
+  .pill-label {
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--panel-2);
+    color: var(--muted);
+    user-select: none;
+  }
+  .pill-option:checked + .pill-label {
+    border-color: var(--teal);
+    background: rgba(31,199,182,0.12);
+    color: var(--teal);
+    font-weight: 600;
+  }
+  .pill-label:hover { border-color: rgba(31,199,182,0.4); color: var(--text); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-page" id="transaction-form-page">
+
+  {% if submitted %}
+  <!-- ─── SUCCESS STATE ─── -->
+  <div class="success-card">
+    <div class="success-icon">✓</div>
+    <h2>Transaction Submitted!</h2>
+    <p>Your transaction has been recorded and will be reviewed by the AML Shield team.</p>
+    <div class="success-meta">
+      <div class="success-meta-row">
+        <span>Reference ID</span>
+        <span style="color:var(--teal);font-family:monospace;">{{ submission.reference_id }}</span>
+      </div>
+      <div class="success-meta-row">
+        <span>Submitted by</span>
+        <span>{{ submission.submitter_name }}</span>
+      </div>
+      <div class="success-meta-row">
+        <span>Amount</span>
+        <span style="color:var(--yellow);">{{ submission.currency }} {{ submission.amount|floatformat:2 }}</span>
+      </div>
+      <div class="success-meta-row">
+        <span>Transaction Mode</span>
+        <span>{{ submission.get_mode_display }}</span>
+      </div>
+      <div class="success-meta-row">
+        <span>Status</span>
+        <span style="color:var(--green);">Received ✓</span>
+      </div>
+    </div>
+    <a href="{% url 'dashboard:submit_transaction' %}" class="btn-secondary">⊕ Submit another</a>
+  </div>
+
+  {% else %}
+  <!-- ─── FORM ─── -->
+  <div class="form-header">
+    <div class="form-header-icon">📋</div>
+    <h1>Transaction Report</h1>
+    <p>Submit your transaction details below. All fields marked with <span style="color:var(--red)">*</span> are required. Your data will be securely logged for AML analysis.</p>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-label">
+      <span id="progressText">0 of 5 sections filled</span>
+      <span id="progressPct">0%</span>
+    </div>
+  </div>
+
+  <div class="info-badge">
+    ⚠️ All submitted transactions are subject to automated AML risk scoring.
+  </div>
+
+  <form method="POST" action="" id="txnForm" novalidate>
+    {% csrf_token %}
+
+    <!-- ─── Section 1: Your Info ─── -->
+    <div class="form-section" data-section="1">
+      <div class="section-title">Your Details</div>
+
+      <div class="two-col">
+        <div class="form-group {% if form.submitter_name.errors %}field-error{% endif %}">
+          <label for="{{ form.submitter_name.id_for_label }}">
+            Your Name <span class="required">*</span>
+          </label>
+          <input type="text"
+                 id="{{ form.submitter_name.id_for_label }}"
+                 name="{{ form.submitter_name.html_name }}"
+                 value="{{ form.submitter_name.value|default:'' }}"
+                 placeholder="e.g. Ayush Sharma"
+                 required maxlength="120">
+          {% for error in form.submitter_name.errors %}
+            <div class="error-msg">⚠ {{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group {% if form.submitter_email.errors %}field-error{% endif %}">
+          <label for="{{ form.submitter_email.id_for_label }}">
+            Email / Phone <span class="required">*</span>
+          </label>
+          <input type="text"
+                 id="{{ form.submitter_email.id_for_label }}"
+                 name="{{ form.submitter_email.html_name }}"
+                 value="{{ form.submitter_email.value|default:'' }}"
+                 placeholder="e.g. ayush@email.com or 9876543210"
+                 required maxlength="160">
+          {% for error in form.submitter_email.errors %}
+            <div class="error-msg">⚠ {{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Section 2: Transaction Parties ─── -->
+    <div class="form-section" data-section="2">
+      <div class="section-title">Transaction Parties</div>
+
+      <div class="two-col">
+        <div class="form-group {% if form.sender_name.errors %}field-error{% endif %}">
+          <label for="{{ form.sender_name.id_for_label }}">
+            Sender Name <span class="required">*</span>
+            <span class="hint">(who sent money)</span>
+          </label>
+          <input type="text"
+                 id="{{ form.sender_name.id_for_label }}"
+                 name="{{ form.sender_name.html_name }}"
+                 value="{{ form.sender_name.value|default:'' }}"
+                 placeholder="Full name"
+                 required maxlength="160">
+          {% for error in form.sender_name.errors %}
+            <div class="error-msg">⚠ {{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group {% if form.receiver_name.errors %}field-error{% endif %}">
+          <label for="{{ form.receiver_name.id_for_label }}">
+            Receiver Name <span class="required">*</span>
+            <span class="hint">(who received money)</span>
+          </label>
+          <input type="text"
+                 id="{{ form.receiver_name.id_for_label }}"
+                 name="{{ form.receiver_name.html_name }}"
+                 value="{{ form.receiver_name.value|default:'' }}"
+                 placeholder="Full name"
+                 required maxlength="160">
+          {% for error in form.receiver_name.errors %}
+            <div class="error-msg">⚠ {{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="form-group">
+          <label for="{{ form.sender_account.id_for_label }}">
+            Sender Account / UPI ID
+          </label>
+          <input type="text"
+                 id="{{ form.sender_account.id_for_label }}"
+                 name="{{ form.sender_account.html_name }}"
+                 value="{{ form.sender_account.value|default:'' }}"
+                 placeholder="e.g. XXXX1234 or name@upi"
+                 maxlength="100">
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.receiver_account.id_for_label }}">
+            Receiver Account / UPI ID
+          </label>
+          <input type="text"
+                 id="{{ form.receiver_account.id_for_label }}"
+                 name="{{ form.receiver_account.html_name }}"
+                 value="{{ form.receiver_account.value|default:'' }}"
+                 placeholder="e.g. XXXX5678 or name@upi"
+                 maxlength="100">
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Section 3: Transaction Details ─── -->
+    <div class="form-section" data-section="3">
+      <div class="section-title">Transaction Details</div>
+
+      <div class="form-group {% if form.amount.errors %}field-error{% endif %}">
+        <label for="{{ form.amount.id_for_label }}">
+          Amount <span class="required">*</span>
+        </label>
+        <div class="input-with-prefix">
+          <span class="input-prefix">₹ INR</span>
+          <input type="number"
+                 id="{{ form.amount.id_for_label }}"
+                 name="{{ form.amount.html_name }}"
+                 value="{{ form.amount.value|default:'' }}"
+                 placeholder="0.00"
+                 step="0.01" min="0.01"
+                 required>
+        </div>
+        {% for error in form.amount.errors %}
+          <div class="error-msg">⚠ {{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="two-col">
+        <div class="form-group {% if form.mode.errors %}field-error{% endif %}">
+          <label>Transaction Mode <span class="required">*</span></label>
+          <div class="pill-group" id="modeGroup">
+            {% for value, label in form.mode.field.choices %}
+              {% if value %}
+              <input class="pill-option" type="radio"
+                     id="mode_{{ value }}"
+                     name="{{ form.mode.html_name }}"
+                     value="{{ value }}"
+                     {% if form.mode.value == value %}checked{% endif %}>
+              <label class="pill-label" for="mode_{{ value }}">{{ label }}</label>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% for error in form.mode.errors %}
+            <div class="error-msg" style="margin-top:8px">⚠ {{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group {% if form.category.errors %}field-error{% endif %}">
+          <label for="{{ form.category.id_for_label }}">
+            Category <span class="required">*</span>
+          </label>
+          <select id="{{ form.category.id_for_label }}" name="{{ form.category.html_name }}" required>
+            <option value="" disabled {% if not form.category.value %}selected{% endif %}>— Select category —</option>
+            {% for value, label in form.category.field.choices %}
+              {% if value %}
+              <option value="{{ value }}" {% if form.category.value == value %}selected{% endif %}>{{ label }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          {% for error in form.category.errors %}
+            <div class="error-msg">⚠ {{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group {% if form.timestamp.errors %}field-error{% endif %}">
+        <label for="{{ form.timestamp.id_for_label }}">
+          Date &amp; Time of Transaction <span class="required">*</span>
+        </label>
+        <input type="datetime-local"
+               id="{{ form.timestamp.id_for_label }}"
+               name="{{ form.timestamp.html_name }}"
+               value="{{ form.timestamp.value|default:'' }}"
+               required>
+        {% for error in form.timestamp.errors %}
+          <div class="error-msg">⚠ {{ error }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ─── Section 4: Bank Details ─── -->
+    <div class="form-section" data-section="4">
+      <div class="section-title">Bank &amp; Location Details</div>
+
+      <div class="two-col">
+        <div class="form-group">
+          <label for="{{ form.sender_bank.id_for_label }}">Sender's Bank</label>
+          <select id="{{ form.sender_bank.id_for_label }}" name="{{ form.sender_bank.html_name }}">
+            <option value="" {% if not form.sender_bank.value %}selected{% endif %}>— Select bank —</option>
+            {% for value, label in form.sender_bank.field.choices %}
+              {% if value %}
+              <option value="{{ value }}" {% if form.sender_bank.value == value %}selected{% endif %}>{{ label }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.receiver_bank.id_for_label }}">Receiver's Bank</label>
+          <select id="{{ form.receiver_bank.id_for_label }}" name="{{ form.receiver_bank.html_name }}">
+            <option value="" {% if not form.receiver_bank.value %}selected{% endif %}>— Select bank —</option>
+            {% for value, label in form.receiver_bank.field.choices %}
+              {% if value %}
+              <option value="{{ value }}" {% if form.receiver_bank.value == value %}selected{% endif %}>{{ label }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="form-group">
+          <label for="{{ form.sender_city.id_for_label }}">Sender's City</label>
+          <input type="text"
+                 id="{{ form.sender_city.id_for_label }}"
+                 name="{{ form.sender_city.html_name }}"
+                 value="{{ form.sender_city.value|default:'' }}"
+                 placeholder="e.g. Mumbai"
+                 maxlength="80">
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.receiver_city.id_for_label }}">Receiver's City</label>
+          <input type="text"
+                 id="{{ form.receiver_city.id_for_label }}"
+                 name="{{ form.receiver_city.html_name }}"
+                 value="{{ form.receiver_city.value|default:'' }}"
+                 placeholder="e.g. Delhi"
+                 maxlength="80">
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Section 5: Notes ─── -->
+    <div class="form-section" data-section="5">
+      <div class="section-title">Additional Information</div>
+
+      <div class="form-group">
+        <label for="{{ form.note.id_for_label }}">
+          Transaction Note / Purpose
+          <span class="hint">(optional but recommended)</span>
+        </label>
+        <textarea id="{{ form.note.id_for_label }}"
+                  name="{{ form.note.html_name }}"
+                  placeholder="e.g. Rent payment for March, Salary advance, Gift to friend…"
+                  rows="3"
+                  maxlength="255"
+                  id="noteTextarea">{{ form.note.value|default:'' }}</textarea>
+        <div class="char-counter"><span id="noteCounter">0</span> / 255</div>
+      </div>
+
+      <div class="form-group {% if form.is_suspicious.errors %}field-error{% endif %}">
+        <label>Do you think this transaction is suspicious?</label>
+        <div class="pill-group">
+          <input class="pill-option" type="radio" id="susp_no" name="{{ form.is_suspicious.html_name }}" value="False"
+                 {% if form.is_suspicious.value != 'True' %}checked{% endif %}>
+          <label class="pill-label" for="susp_no">🟢 No, looks normal</label>
+
+          <input class="pill-option" type="radio" id="susp_yes" name="{{ form.is_suspicious.html_name }}" value="True"
+                 {% if form.is_suspicious.value == 'True' %}checked{% endif %}>
+          <label class="pill-label" for="susp_yes" style="{% if form.is_suspicious.value == 'True' %}border-color:var(--red);color:var(--red);background:rgba(239,95,95,0.1);{% endif %}">
+            🔴 Yes, seems suspicious
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Submit ─── -->
+    <div class="submit-card">
+      <div class="submit-note">
+        By submitting, you confirm that the information is <strong>accurate to the best of your knowledge</strong>.
+        False submissions may be flagged for review.
+      </div>
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <span id="btnIcon">📤</span>
+        <span id="btnText">Submit Transaction</span>
+      </button>
+    </div>
+
+  </form>
+  {% endif %}
+</div>
+
+<script>
+(function() {
+  // ─── Progress bar ───
+  const sections = document.querySelectorAll('.form-section');
+  const fill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const progressPct = document.getElementById('progressPct');
+
+  function sectionFilled(section) {
+    const required = section.querySelectorAll('[required]');
+    if (required.length === 0) return true;
+    return [...required].every(el => {
+      if (el.type === 'radio') {
+        const name = el.name;
+        return section.querySelector(`[name="${name}"]:checked`) !== null;
+      }
+      return el.value.trim() !== '';
+    });
+  }
+
+  function updateProgress() {
+    let filled = 0;
+    sections.forEach(s => { if (sectionFilled(s)) filled++; });
+    const pct = Math.round((filled / sections.length) * 100);
+    if (fill) {
+      fill.style.width = pct + '%';
+      progressText.textContent = `${filled} of ${sections.length} sections filled`;
+      progressPct.textContent = pct + '%';
+    }
+  }
+
+  document.querySelectorAll('input, select, textarea').forEach(el => {
+    el.addEventListener('input', updateProgress);
+    el.addEventListener('change', updateProgress);
+  });
+  updateProgress();
+
+  // ─── Note character counter ───
+  const note = document.getElementById('{{ form.note.id_for_label }}');
+  const counter = document.getElementById('noteCounter');
+  if (note && counter) {
+    counter.textContent = note.value.length;
+    note.addEventListener('input', () => {
+      counter.textContent = note.value.length;
+    });
+  }
+
+  // ─── Suspicious pill highlight ───
+  const suspYes = document.getElementById('susp_yes');
+  const suspYesLabel = suspYes ? suspYes.nextElementSibling : null;
+  if (suspYes && suspYesLabel) {
+    function updateSuspStyle() {
+      if (suspYes.checked) {
+        suspYesLabel.style.borderColor = 'var(--red)';
+        suspYesLabel.style.color = 'var(--red)';
+        suspYesLabel.style.background = 'rgba(239,95,95,0.1)';
+      } else {
+        suspYesLabel.style.borderColor = '';
+        suspYesLabel.style.color = '';
+        suspYesLabel.style.background = '';
+      }
+    }
+    document.querySelectorAll('[name="{{ form.is_suspicious.html_name }}"]')
+      .forEach(r => r.addEventListener('change', updateSuspStyle));
+    updateSuspStyle();
+  }
+
+  // ─── Submit button loading state ───
+  const form = document.getElementById('txnForm');
+  const btn = document.getElementById('submitBtn');
+  if (form && btn) {
+    form.addEventListener('submit', () => {
+      btn.classList.add('loading');
+      document.getElementById('btnIcon').textContent = '⏳';
+      document.getElementById('btnText').textContent = 'Submitting…';
+    });
+  }
+
+  // ─── Smooth scroll to first error ───
+  window.addEventListener('load', () => {
+    const firstErr = document.querySelector('.field-error');
+    if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+})();
+</script>
+{% endblock %}
