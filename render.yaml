@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: aml-shield-india
+    runtime: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn amlshield.wsgi:application --bind 0.0.0.0:$PORT"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true          # Render auto-generates a secure key
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aml-shield-db
+          property: connectionString
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+
+databases:
+  - name: aml-shield-db
+    databaseName: amlshield
+    user: amlshield
+    plan: free

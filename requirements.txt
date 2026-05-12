@@ -1,9 +1,12 @@
 Django==4.2.7
-# Optional packages for future extensions
 djangorestframework==3.15.1
 gunicorn==22.0.0
 python-dotenv==1.0.1
 pandas==2.2.2
 numpy==2.0.0
 scikit-learn==1.5.0
+# Production dependencies for Render deployment
+whitenoise==6.7.0
+dj-database-url==2.2.0
+psycopg2-binary==2.9.9
 # Front‑end dependencies are loaded via CDN (d3.js, etc.)
